@@ -1,10 +1,43 @@
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ChefHat, Mic, Sparkles, Timer, ArrowRight, Github, Twitter, MessageCircle } from "lucide-react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Show, SignInButton, SignUpButton } from "@clerk/react";
 
+function getOrCreateSessionId(): string {
+  try {
+    let s = localStorage.getItem("rw_session_id");
+    if (!s) {
+      s =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem("rw_session_id", s);
+    }
+    return s;
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
 export default function Landing() {
+  useEffect(() => {
+    const last = sessionStorage.getItem("rw_landing_pinged");
+    if (last) return;
+    sessionStorage.setItem("rw_landing_pinged", "1");
+    fetch(`${import.meta.env.BASE_URL}api/analytics/track-landing`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        sessionId: getOrCreateSessionId(),
+        referrer: document.referrer || undefined,
+        userAgent: navigator.userAgent,
+      }),
+    }).catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
       <header className="flex items-center justify-between px-6 py-4 max-w-6xl w-full mx-auto">
